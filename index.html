@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>居家守則 · Panduan Rumah</title>
+
+<!-- ============================================================
+     Firebase 設定（一次性）
+     沒有填 → 自動使用「本機儲存」可立即試用
+     填好下面 firebaseConfig → 自動切換成「雲端即時同步」
+     設定步驟請看同資料夾的「設定說明.md」
+     ============================================================ -->
+<script>
+  // ▼▼▼ 把 Firebase 主控台給你的設定貼在這裡 ▼▼▼
+  const firebaseConfig = {
+    // apiKey: "xxxxxxxx",
+    // authDomain: "xxxx.firebaseapp.com",
+    // projectId: "xxxx",
+    // storageBucket: "xxxx.appspot.com",
+    // messagingSenderId: "xxxx",
+    // appId: "xxxx"
+  };
+  // ▲▲▲ 貼上後雲端同步就會啟用 ▲▲▲
+
+  // 編輯密碼（只有編輯者需要，外傭只看不用密碼）
+  const EDIT_PASSWORD = "1234";
+</script>
+
+<style>
+  :root{
+    --bg:#f4f5f7;
+    --card-bg:#ffffff;
+    --ink:#1c1c1e;
+    --ink-soft:#6b6f76;
+    --line:#e6e8ec;
+    --shadow:0 1px 3px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.05);
+    --radius:18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Segoe UI",sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:90px;
+  }
+
+  /* ---------- 頂端 ---------- */
+  .header{position:sticky;top:0;z-index:40;
+    background:rgba(244,245,247,.9);
+    backdrop-filter:saturate(180%) blur(12px);
+    border-bottom:1px solid var(--line);
+  }
+  .topbar{
+    padding:14px 16px 8px;
+    display:flex;align-items:center;gap:10px;
+  }
+  /* ---------- 大分類分頁 ---------- */
+  .tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 14px 12px;-webkit-overflow-scrolling:touch;}
+  .tabs::-webkit-scrollbar{display:none;}
+  .tab{flex-shrink:0;border:none;background:#fff;color:var(--ink-soft);
+    padding:9px 16px;border-radius:22px;font-weight:700;font-size:14px;
+    box-shadow:var(--shadow);cursor:pointer;white-space:nowrap;line-height:1.15;text-align:center;}
+  .tab small{display:block;font-weight:500;font-size:10px;opacity:.65;letter-spacing:0;}
+  .tab.active{background:#1c1c1e;color:#fff;}
+  .tab-add{flex-shrink:0;border:1.5px dashed #c2c7cf;background:transparent;color:var(--ink-soft);
+    border-radius:22px;padding:9px 15px;font-weight:700;font-size:14px;cursor:pointer;}
+  .topbar h1{font-size:18px;margin:0;font-weight:800;letter-spacing:.5px;flex:1;}
+  .topbar .sub{font-size:11px;color:var(--ink-soft);font-weight:500;}
+  .sync-dot{width:9px;height:9px;border-radius:50%;background:#c7ccd3;flex-shrink:0;}
+  .sync-dot.cloud{background:#34c759;box-shadow:0 0 0 3px rgba(52,199,89,.18);}
+  .sync-dot.local{background:#ff9f0a;box-shadow:0 0 0 3px rgba(255,159,10,.18);}
+
+  .icon-btn{
+    border:none;background:#fff;color:var(--ink);
+    width:40px;height:40px;border-radius:12px;
+    font-size:18px;cursor:pointer;box-shadow:var(--shadow);
+    display:flex;align-items:center;justify-content:center;
+    transition:transform .12s;
+  }
+  .icon-btn:active{transform:scale(.92);}
+  .icon-btn.on{background:#1c1c1e;color:#fff;}
+
+  .wrap{max-width:680px;margin:0 auto;padding:18px 14px 40px;}
+
+  /* ---------- 大分類 ---------- */
+  .category{margin-bottom:30px;}
+  .cat-head{
+    display:flex;align-items:center;gap:10px;margin:0 4px 14px;
+  }
+  .cat-title{font-size:22px;font-weight:800;letter-spacing:.5px;}
+  .cat-title small{display:block;font-size:12px;color:var(--ink-soft);font-weight:600;letter-spacing:0;}
+  .cat-head .spacer{flex:1;}
+
+  /* ---------- 主題卡 ---------- */
+  .topic{
+    background:var(--card-bg);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    overflow:hidden;margin-bottom:16px;
+  }
+  .topic-head{
+    color:#fff;padding:13px 16px;
+    display:flex;align-items:center;gap:9px;
+  }
+  .topic-head .emoji{font-size:19px;line-height:1;}
+  .topic-head .t-id{font-size:16px;font-weight:800;letter-spacing:.4px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+  .topic-head .t-zh{font-size:13px;font-weight:600;opacity:.92;flex-shrink:0;}
+  .topic-head .mini{flex-shrink:0;}
+  .topic-body{padding:6px 16px 12px;}
+
+  /* ---------- 條文 ---------- */
+  .item{
+    padding:12px 0;border-bottom:1px dashed var(--line);
+    display:flex;gap:10px;align-items:flex-start;
+  }
+  .item:last-child{border-bottom:none;}
+  .item .check{color:#34c759;font-weight:900;font-size:15px;margin-top:1px;flex-shrink:0;}
+  .item .body{flex:1;min-width:0;}
+  .item .txt-id{font-weight:700;font-size:15px;color:var(--ink);}
+  .item .txt-zh{font-size:13px;color:var(--ink-soft);margin-top:2px;}
+  .item img{
+    display:block;width:100%;max-width:340px;margin-top:9px;
+    border-radius:12px;border:1px solid var(--line);
+  }
+  .item .row-edit{display:flex;gap:6px;margin-top:8px;}
+
+  /* ---------- 編輯模式按鈕 ---------- */
+  .mini{
+    border:1px solid var(--line);background:#fff;color:var(--ink-soft);
+    font-size:12px;padding:5px 11px;border-radius:9px;cursor:pointer;font-weight:600;
+  }
+  .mini:active{background:#f0f1f3;}
+  .mini.danger{color:#ff3b30;border-color:#ffd9d6;}
+  .add-bar{display:flex;gap:8px;flex-wrap:wrap;margin:6px 4px 0;}
+  .add-btn{
+    border:1.5px dashed #c2c7cf;background:transparent;color:var(--ink-soft);
+    font-size:13px;font-weight:700;padding:9px 14px;border-radius:12px;cursor:pointer;
+  }
+  .add-btn:active{background:#eceef1;}
+
+  .edit-only{display:none !important;}
+  body.editing .edit-only{display:flex !important;}
+  body.editing .topic-head{cursor:grab;}
+
+  /* ---------- 結尾 ---------- */
+  .footer-card{
+    background:#1c1c1e;color:#fff;text-align:center;
+    border-radius:var(--radius);padding:18px;margin-top:24px;
+  }
+  .footer-card .f-id{font-weight:700;font-size:15px;}
+  .footer-card .f-zh{font-size:12px;opacity:.7;margin-top:3px;}
+
+  .empty{text-align:center;color:var(--ink-soft);padding:60px 20px;}
+  .empty .big{font-size:40px;margin-bottom:10px;}
+
+  /* ---------- 浮動編輯鈕 ---------- */
+  .fab{
+    position:fixed;right:18px;bottom:22px;z-index:45;
+    background:#1c1c1e;color:#fff;border:none;
+    height:52px;border-radius:26px;padding:0 20px;
+    font-size:15px;font-weight:700;cursor:pointer;
+    box-shadow:0 6px 20px rgba(0,0,0,.25);
+    display:flex;align-items:center;gap:8px;
+  }
+  .fab:active{transform:scale(.96);}
+  .fab.editing{background:#34c759;}
+
+  /* ---------- 彈窗 ---------- */
+  .modal-bg{
+    position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.45);
+    display:none;align-items:flex-end;justify-content:center;
+    backdrop-filter:blur(2px);
+  }
+  .modal-bg.show{display:flex;}
+  .modal{
+    background:#fff;width:100%;max-width:520px;
+    border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));
+    max-height:88vh;overflow:auto;
+    animation:up .25s cubic-bezier(.2,.8,.2,1);
+  }
+  @keyframes up{from{transform:translateY(40px);opacity:.4;}to{transform:translateY(0);opacity:1;}}
+  .modal h3{margin:0 0 16px;font-size:18px;}
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:12px;font-weight:700;color:var(--ink-soft);margin-bottom:5px;}
+  .field input[type=text],.field textarea,.field select{
+    width:100%;border:1.5px solid var(--line);border-radius:12px;
+    padding:11px 13px;font-size:15px;font-family:inherit;background:#fafbfc;
+  }
+  .field textarea{min-height:64px;resize:vertical;}
+  .field input:focus,.field textarea:focus,.field select:focus{outline:none;border-color:#1c1c1e;background:#fff;}
+  .color-row{display:flex;gap:9px;flex-wrap:wrap;}
+  .swatch{width:34px;height:34px;border-radius:9px;cursor:pointer;border:3px solid transparent;}
+  .swatch.sel{border-color:#1c1c1e;transform:scale(1.05);}
+  .emoji-row{display:flex;gap:6px;flex-wrap:wrap;}
+  .emoji-pick{font-size:20px;width:40px;height:40px;border-radius:10px;border:1.5px solid var(--line);background:#fafbfc;cursor:pointer;}
+  .emoji-pick.sel{border-color:#1c1c1e;background:#fff;}
+  .img-preview{margin-top:8px;}
+  .img-preview img{width:100%;max-width:240px;border-radius:10px;border:1px solid var(--line);}
+  .modal-actions{display:flex;gap:10px;margin-top:8px;}
+  .btn{flex:1;border:none;border-radius:13px;padding:13px;font-size:15px;font-weight:700;cursor:pointer;}
+  .btn.primary{background:#1c1c1e;color:#fff;}
+  .btn.ghost{background:#f0f1f3;color:var(--ink);}
+  .hint{font-size:11px;color:var(--ink-soft);margin-top:4px;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="topbar">
+    <span class="sync-dot" id="syncDot"></span>
+    <h1>居家守則 <span class="sub" id="syncText">本機</span></h1>
+    <button class="icon-btn" id="menuBtn" title="更多">⋯</button>
+  </div>
+  <div class="tabs" id="tabs"></div>
+</div>
+
+<div class="wrap" id="root"></div>
+
+<button class="fab" id="fab">🔒 編輯</button>
+
+<!-- 條文/主題/分類彈窗 -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal" id="modalBox"></div>
+</div>
+
+<!-- Firebase（沒填設定時不會連線） -->
+<script>
+window.__USE_CLOUD__ = Object.keys(firebaseConfig).length > 0;
+</script>
+<script>
+if (window.__USE_CLOUD__) {
+  document.write('<scr'+'ipt src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></scr'+'ipt>');
+  document.write('<scr'+'ipt src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></scr'+'ipt>');
+}
+</script>
+
+<script>
+/* ============================================================
+   資料模型
+   data = { categories:[ { id, title_id, title_zh, topics:[
+            { id, title_id, title_zh, color, icon, items:[
+              { id, text_id, text_zh, image } ] } ] } ],
+          footer:{ text_id, text_zh } }
+   ============================================================ */
+
+const COLORS = ["#e53935","#43a047","#fb8c00","#1e88e5","#8e24aa","#00897b","#5e35b1","#546e7a"];
+const EMOJIS = ["⚠️","🧸","🌡️","💬","🍳","🧹","🛁","🍽️","💊","🧺","🛏️","🐶","🌙","☎️","🙏","❤️"];
+
+const SEED = {
+  footer:{ text_id:"Terima kasih sudah menjaga anak-anak dengan baik 🙏", text_zh:"謝謝你細心照顧孩子" },
+  categories:[{
+    id:uid(), title_id:"Panduan Menjaga Anak", title_zh:"照顧小孩",
+    topics:[
+      { id:uid(), title_id:"KESELAMATAN", title_zh:"安全（最重要）", color:"#e53935", icon:"⚠️", items:[
+        {id:uid(), text_id:"Jangan biarkan mereka memasukkan benda kecil ke mulut. Kalau tertelan bisa tersedak — SANGAT BERBAHAYA. Ini harus benar-benar diperhatikan!", text_zh:"不要讓他們拿很小的東西進嘴巴，吃下去會嗆到，非常危險，這點一定要注意！", image:""},
+        {id:uid(), text_id:"Jika mereka berebutan mainan, segera hentikan. Kalau tidak, mereka akan marah dan menangis.", text_zh:"他們搶玩具時要立刻阻止，不然會生氣、哭鬧。", image:""},
+        {id:uid(), text_id:"Mereka berdua sering saling mendorong. Hati-hati, bisa terdorong sampai jatuh.", text_zh:"兩個小孩會互相推擠，小心不要被推倒跌倒。", image:""},
+        {id:uid(), text_id:"Mereka suka main pintu. Hati-hati, tangan bisa terjepit.", text_zh:"他們很愛玩門，小心會夾到手。", image:""},
+        {id:uid(), text_id:"Jangan biarkan mereka menyentuh stopkontak, dan jangan biarkan ke dapur.", text_zh:"不要讓他們碰插座，也不要去廚房。", image:""},
+        {id:uid(), text_id:"Mejanya harus dimiringkan. Jangan biarkan mereka berjalan ke arah jendela.", text_zh:"桌子要斜放，不要讓他們走到窗戶那邊。", image:""},
+        {id:uid(), text_id:"Saat kipas angin menyala, pastikan tangan mereka tidak masuk ke dalam.", text_zh:"電風扇開著時，千萬別讓手伸進去。", image:""},
+        {id:uid(), text_id:"Saat mereka main keluar, ingat tutup dan kunci semua pintu. Kalau tidak, berbahaya.", text_zh:"放他們出來玩時，記得把所有的門鎖起來，否則很危險。", image:""},
+      ]},
+      { id:uid(), title_id:"CARA MENEMANI", title_zh:"安撫與帶玩", color:"#43a047", icon:"🧸", items:[
+        {id:uid(), text_id:"Adik suka mengambil buku atau barang. Bantu ambilkan saja, kalau tidak dia akan marah.", text_zh:"弟弟想拿書或東西時，直接幫他拿，不然會生氣。", image:""},
+        {id:uid(), text_id:"Semua mainan di area ini boleh dikeluarkan, supaya perhatian mereka teralihkan.", text_zh:"這一區的玩具都可以拿出來玩，讓他們分心。", image:""},
+        {id:uid(), text_id:"Usahakan mereka bermain di dalam. Hanya keluar kalau mereka benar-benar ingin.", text_zh:"盡量讓他們在室內玩，真的很想出去再帶出去。", image:""},
+        {id:uid(), text_id:"Saat di luar, biarkan mereka mendorong kereta dorong — mereka menyukainya.", text_zh:"在外面可以讓他們推推車，他們很喜歡。", image:""},
+        {id:uid(), text_id:"Kalau mereka menangis terus dan tidak bisa berhenti, beri tahu saya.", text_zh:"如果一直哭、停不下來，就跟我說。", image:""},
+      ]},
+      { id:uid(), title_id:"TAKUT PANAS", title_zh:"怕熱", color:"#fb8c00", icon:"🌡️", items:[
+        {id:uid(), text_id:"Mereka sangat takut panas. Kalau panas, langsung nyalakan AC.", text_zh:"他們很怕熱，太熱就開冷氣。", image:""},
+        {id:uid(), text_id:"Catatan: kemarin mereka menangis karena kepanasan.", text_zh:"提醒：昨天哭就是因為太熱了。", image:""},
+      ]},
+      { id:uid(), title_id:"KOMUNIKASI", title_zh:"溝通方式", color:"#1e88e5", icon:"💬", items:[
+        {id:uid(), text_id:"Kalau ada waktu luang, berlatihlah berbicara bahasa Mandarin lebih banyak.", text_zh:"有空多練習說中文。", image:""},
+        {id:uid(), text_id:"Salah bicara tidak apa-apa. Kalau kami tidak mengerti, kamu boleh pakai aplikasi penerjemah.", text_zh:"說錯沒關係，聽不懂時用翻譯軟體輔助也可以。", image:""},
+      ]},
+    ]
+  }]
+};
+
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+let data = null;
+let editing = false;
+let activeCatId = null;
+
+/* ---------------- 儲存層：雲端 or 本機 ---------------- */
+const LS_KEY = "home-guide-data-v1";
+let db=null, cloudReady=false;
+
+function initStore(cb){
+  const dot=document.getElementById('syncDot'), txt=document.getElementById('syncText');
+  if(window.__USE_CLOUD__ && window.firebase){
+    try{
+      firebase.initializeApp(firebaseConfig);
+      db=firebase.firestore();
+      cloudReady=true;
+      dot.className="sync-dot cloud"; txt.textContent="雲端同步";
+      // 即時監聽
+      db.collection("guide").doc("main").onSnapshot(doc=>{
+        if(doc.exists){ data=doc.data().payload; render(); }
+        else { data=SEED; saveCloud(); render(); }
+      },err=>{ console.error(err); fallbackLocal(cb); });
+      cb&&cb();
+      return;
+    }catch(e){ console.error(e); }
+  }
+  fallbackLocal(cb);
+}
+function fallbackLocal(cb){
+  const dot=document.getElementById('syncDot'), txt=document.getElementById('syncText');
+  dot.className="sync-dot local"; txt.textContent="本機儲存";
+  const raw=localStorage.getItem(LS_KEY);
+  data = raw ? JSON.parse(raw) : SEED;
+  render(); cb&&cb();
+}
+function save(){
+  if(cloudReady) saveCloud();
+  else localStorage.setItem(LS_KEY, JSON.stringify(data));
+}
+function saveCloud(){
+  db.collection("guide").doc("main").set({payload:data, updated:Date.now()})
+    .catch(e=>alert("雲端儲存失敗："+e.message));
+}
+
+/* ---------------- 分頁 ---------------- */
+function renderTabs(){
+  const bar=document.getElementById('tabs');
+  if(!data || !data.categories || !data.categories.length){ bar.innerHTML=""; return; }
+  let h="";
+  data.categories.forEach(c=>{
+    h+=`<button class="tab ${c.id===activeCatId?'active':''}" onclick="switchCat('${c.id}')">
+      ${esc(c.title_zh||'未命名')}<small>${esc(c.title_id||'')}</small></button>`;
+  });
+  if(editing) h+=`<button class="tab-add" onclick="addCategory()">＋ 分類</button>`;
+  bar.innerHTML=h;
+}
+function switchCat(id){ activeCatId=id; renderTabs(); render(); window.scrollTo(0,0); }
+
+/* ---------------- 畫面 ---------------- */
+function render(){
+  const root=document.getElementById('root');
+  renderTabs();
+  if(!data || !data.categories || !data.categories.length){
+    root.innerHTML=`<div class="empty"><div class="big">📋</div>還沒有內容<br>${editing?'點上方「＋分類」新增':'請編輯者新增內容'}</div>`;
+    return;
+  }
+  // 確保有選中的分類
+  if(!data.categories.find(c=>c.id===activeCatId)) activeCatId=data.categories[0].id;
+  const cats=data.categories.filter(c=>c.id===activeCatId);
+  let html="";
+  cats.forEach((cat,ci)=>{
+    html+=`<div class="category">
+      <div class="cat-head">
+        <div class="cat-title">${esc(cat.title_zh)}<small>${esc(cat.title_id||'')}</small></div>
+        <div class="spacer"></div>
+        <button class="mini edit-only" onclick="editCategory('${cat.id}')">✏️ 改名</button>
+        <button class="mini danger edit-only" onclick="delCategory('${cat.id}')">🗑 刪分類</button>
+      </div>`;
+    (cat.topics||[]).forEach(tp=>{
+      html+=`<div class="topic">
+        <div class="topic-head" style="background:${tp.color||'#1e88e5'}">
+          <span class="emoji">${tp.icon||'📌'}</span>
+          <span class="t-id">${esc(tp.title_id||'')}</span>
+          <span class="t-zh">${esc(tp.title_zh||'')}</span>
+          <button class="mini edit-only" style="background:#fff" onclick="editTopic('${cat.id}','${tp.id}')">✏️ 改名</button>
+          <button class="mini danger edit-only" style="background:#fff" onclick="delTopic('${cat.id}','${tp.id}')">🗑</button>
+        </div>
+        <div class="topic-body">`;
+      (tp.items||[]).forEach(it=>{
+        html+=`<div class="item">
+          <span class="check">✓</span>
+          <div class="body">
+            <div class="txt-id">${esc(it.text_id||'')}</div>
+            ${it.text_zh?`<div class="txt-zh">${esc(it.text_zh)}</div>`:''}
+            ${it.image?`<img src="${it.image}" alt="">`:''}
+            <div class="row-edit edit-only">
+              <button class="mini" onclick="editItem('${cat.id}','${tp.id}','${it.id}')">✏️ 改</button>
+              <button class="mini danger" onclick="delItem('${cat.id}','${tp.id}','${it.id}')">🗑 刪</button>
+            </div>
+          </div>
+        </div>`;
+      });
+      html+=`<div class="add-bar edit-only"><button class="add-btn" onclick="addItem('${cat.id}','${tp.id}')">＋ 新增條文</button></div>`;
+      html+=`</div></div>`;
+    });
+    html+=`<div class="add-bar edit-only"><button class="add-btn" onclick="addTopic('${cat.id}')">＋ 新增主題</button></div>`;
+    html+=`</div>`;
+  });
+
+  // 結尾
+  const f=data.footer||{};
+  html+=`<div class="footer-card">
+    <div class="f-id">${esc(f.text_id||'')}</div>
+    <div class="f-zh">${esc(f.text_zh||'')}</div>
+    <button class="mini edit-only" style="margin-top:10px;background:rgba(255,255,255,.9)" onclick="editFooter()">✏️ 改結尾</button>
+  </div>`;
+
+  root.innerHTML=html;
+}
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/\n/g,'<br>');}
+
+/* ---------------- 編輯模式切換 ---------------- */
+document.getElementById('fab').onclick=()=>{
+  if(editing){ editing=false; apply(); return; }
+  const p=prompt("請輸入編輯密碼");
+  if(p===null) return;
+  if(p===EDIT_PASSWORD){ editing=true; apply(); }
+  else alert("密碼錯誤");
+};
+function apply(){
+  document.body.classList.toggle('editing',editing);
+  const fab=document.getElementById('fab');
+  fab.className="fab"+(editing?" editing":"");
+  fab.innerHTML=editing?"✓ 完成編輯":"🔒 編輯";
+  render();
+}
+
+/* ---------------- 找節點 ---------------- */
+const getCat=id=>data.categories.find(c=>c.id===id);
+const getTopic=(cid,tid)=>getCat(cid)?.topics.find(t=>t.id===tid);
+const getItem=(cid,tid,iid)=>getTopic(cid,tid)?.items.find(i=>i.id===iid);
+
+/* ---------------- 彈窗工具 ---------------- */
+const mb=document.getElementById('modalBg'), mbox=document.getElementById('modalBox');
+function openModal(h){ mbox.innerHTML=h; mb.classList.add('show'); }
+function closeModal(){ mb.classList.remove('show'); }
+mb.onclick=e=>{ if(e.target===mb) closeModal(); };
+
+/* ---------- 大分類 ---------- */
+function addCategory(){
+  const nc={id:uid(),title_id:"",title_zh:"新分類",topics:[]};
+  data.categories.push(nc);
+  activeCatId=nc.id;
+  save();render();
+  editCategory(nc.id); // 立刻讓你改名
+}
+function editCategory(id){
+  const c=getCat(id);
+  openModal(`<h3>編輯大分類</h3>
+    <div class="field"><label>中文名稱</label><input type="text" id="f_zh" value="${attr(c.title_zh)}"></div>
+    <div class="field"><label>印尼文名稱（給外傭看，可留空）</label><input type="text" id="f_id" value="${attr(c.title_id)}"></div>
+    <div class="modal-actions"><button class="btn ghost" onclick="closeModal()">取消</button>
+    <button class="btn primary" onclick="saveCategory('${id}')">儲存</button></div>`);
+}
+function saveCategory(id){
+  const c=getCat(id);
+  c.title_zh=val('f_zh'); c.title_id=val('f_id');
+  save();closeModal();render();
+}
+function delCategory(id){
+  if(!confirm("確定刪除整個大分類？底下所有主題與條文都會刪除。"))return;
+  data.categories=data.categories.filter(c=>c.id!==id);
+  save();render();
+}
+
+/* ---------- 主題 ---------- */
+let pickColor=COLORS[0], pickIcon=EMOJIS[0];
+function topicForm(cid,tp){
+  pickColor=tp?tp.color:COLORS[0]; pickIcon=tp?tp.icon:EMOJIS[0];
+  return `<h3>${tp?'編輯主題':'新增主題'}</h3>
+    <div class="field"><label>印尼文標題（大字，給外傭看）</label><input type="text" id="t_id" value="${attr(tp?.title_id)}" placeholder="例：KESELAMATAN"></div>
+    <div class="field"><label>中文標題（右側小字）</label><input type="text" id="t_zh" value="${attr(tp?.title_zh)}" placeholder="例：安全（最重要）"></div>
+    <div class="field"><label>顏色</label><div class="color-row" id="colorRow">
+      ${COLORS.map(c=>`<div class="swatch ${c===pickColor?'sel':''}" style="background:${c}" data-c="${c}" onclick="selColor('${c}')"></div>`).join('')}
+    </div></div>
+    <div class="field"><label>圖示</label><div class="emoji-row" id="emojiRow">
+      ${EMOJIS.map(e=>`<button class="emoji-pick ${e===pickIcon?'sel':''}" data-e="${e}" onclick="selIcon('${e}')">${e}</button>`).join('')}
+    </div><div class="hint">也可在上面標題框直接打字，這裡只選圖示</div></div>`;
+}
+function selColor(c){pickColor=c;document.querySelectorAll('#colorRow .swatch').forEach(s=>s.classList.toggle('sel',s.dataset.c===c));}
+function selIcon(e){pickIcon=e;document.querySelectorAll('#emojiRow .emoji-pick').forEach(b=>b.classList.toggle('sel',b.dataset.e===e));}
+function addTopic(cid){
+  openModal(topicForm(cid,null)+`<div class="modal-actions"><button class="btn ghost" onclick="closeModal()">取消</button>
+    <button class="btn primary" onclick="commitTopic('${cid}',null)">新增</button></div>`);
+}
+function editTopic(cid,tid){
+  const tp=getTopic(cid,tid);
+  openModal(topicForm(cid,tp)+`<div class="modal-actions"><button class="btn ghost" onclick="closeModal()">取消</button>
+    <button class="btn primary" onclick="commitTopic('${cid}','${tid}')">儲存</button></div>`);
+}
+function commitTopic(cid,tid){
+  const cat=getCat(cid);
+  const obj={title_id:val('t_id'),title_zh:val('t_zh'),color:pickColor,icon:pickIcon};
+  if(tid){ Object.assign(getTopic(cid,tid),obj); }
+  else { cat.topics.push({id:uid(),...obj,items:[]}); }
+  save();closeModal();render();
+}
+function delTopic(cid,tid){
+  if(!confirm("確定刪除這個主題？底下條文都會刪除。"))return;
+  getCat(cid).topics=getCat(cid).topics.filter(t=>t.id!==tid);
+  save();render();
+}
+
+/* ---------- 條文 ---------- */
+let tmpImg="";
+function itemForm(it){
+  tmpImg=it?it.image||"":"";
+  return `<h3>${it?'編輯條文':'新增條文'}</h3>
+    <div class="field"><label>印尼文（粗體大字）</label><textarea id="i_id" placeholder="給外傭看的內容">${esc2(it?.text_id)}</textarea></div>
+    <div class="field"><label>中文（下方小字，可留空）</label><textarea id="i_zh" placeholder="中文翻譯／給編輯者看">${esc2(it?.text_zh)}</textarea></div>
+    <div class="field"><label>圖片（可選，會自動壓縮）</label>
+      <input type="file" accept="image/*" onchange="pickImg(this)">
+      <div class="img-preview" id="imgPrev">${tmpImg?`<img src="${tmpImg}"><br><button class="mini danger" onclick="clearImg()">移除圖片</button>`:''}</div>
+    </div>`;
+}
+function esc2(s){return (s||'').replace(/</g,'&lt;');}
+function pickImg(inp){
+  const file=inp.files[0]; if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const img=new Image();
+    img.onload=()=>{
+      const max=900, sc=Math.min(1,max/img.width);
+      const cv=document.createElement('canvas');
+      cv.width=img.width*sc; cv.height=img.height*sc;
+      cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+      tmpImg=cv.toDataURL('image/jpeg',0.72);
+      document.getElementById('imgPrev').innerHTML=`<img src="${tmpImg}"><br><button class="mini danger" onclick="clearImg()">移除圖片</button>`;
+    };
+    img.src=e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function clearImg(){tmpImg="";document.getElementById('imgPrev').innerHTML="";}
+function addItem(cid,tid){
+  openModal(itemForm(null)+`<div class="modal-actions"><button class="btn ghost" onclick="closeModal()">取消</button>
+    <button class="btn primary" onclick="commitItem('${cid}','${tid}',null)">新增</button></div>`);
+}
+function editItem(cid,tid,iid){
+  openModal(itemForm(getItem(cid,tid,iid))+`<div class="modal-actions"><button class="btn ghost" onclick="closeModal()">取消</button>
+    <button class="btn primary" onclick="commitItem('${cid}','${tid}','${iid}')">儲存</button></div>`);
+}
+function commitItem(cid,tid,iid){
+  const obj={text_id:val('i_id'),text_zh:val('i_zh'),image:tmpImg};
+  if(iid){ Object.assign(getItem(cid,tid,iid),obj); }
+  else { getTopic(cid,tid).items.push({id:uid(),...obj}); }
+  save();closeModal();render();
+}
+function delItem(cid,tid,iid){
+  if(!confirm("確定刪除這則條文？"))return;
+  const tp=getTopic(cid,tid); tp.items=tp.items.filter(i=>i.id!==iid);
+  save();render();
+}
+
+/* ---------- 結尾 ---------- */
+function editFooter(){
+  const f=data.footer||{};
+  openModal(`<h3>編輯結尾</h3>
+    <div class="field"><label>印尼文</label><input type="text" id="ft_id" value="${attr(f.text_id)}"></div>
+    <div class="field"><label>中文</label><input type="text" id="ft_zh" value="${attr(f.text_zh)}"></div>
+    <div class="modal-actions"><button class="btn ghost" onclick="closeModal()">取消</button>
+    <button class="btn primary" onclick="saveFooter()">儲存</button></div>`);
+}
+function saveFooter(){
+  data.footer={text_id:val('ft_id'),text_zh:val('ft_zh')};
+  save();closeModal();render();
+}
+
+/* ---------- 更多選單：匯出/匯入備份 ---------- */
+document.getElementById('menuBtn').onclick=()=>{
+  openModal(`<h3>更多</h3>
+    <div class="field"><button class="btn ghost" style="width:100%" onclick="exportJSON()">⬇️ 匯出備份檔（JSON）</button>
+    <div class="hint">把目前內容存成檔案保管</div></div>
+    <div class="field"><label>⬆️ 匯入備份檔（會覆蓋目前內容）</label><input type="file" accept=".json" onchange="importJSON(this)"></div>
+    <div class="modal-actions"><button class="btn primary" onclick="closeModal()">關閉</button></div>`);
+};
+function exportJSON(){
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download="居家守則備份.json"; a.click();
+}
+function importJSON(inp){
+  const file=inp.files[0]; if(!file)return;
+  const r=new FileReader();
+  r.onload=e=>{ try{ data=JSON.parse(e.target.result); save();closeModal();render(); alert("匯入成功"); }
+    catch(err){ alert("檔案格式錯誤"); } };
+  r.readAsText(file);
+}
+
+/* ---------- 小工具 ---------- */
+function val(id){return document.getElementById(id).value.trim();}
+function attr(s){return (s||'').replace(/"/g,'&quot;');}
+
+/* ---------- 啟動 ---------- */
+window.addEventListener('load',()=>{ setTimeout(()=>initStore(),50); });
+</script>
+</body>
+</html>
